@@ -22,6 +22,14 @@ const WITCH_IDLE_ATLAS: Texture2D = preload("res://art/witch_idle_v011.png")
 const WITCH_WALK_ATLAS: Texture2D = preload("res://art/witch_walk_v011.png")
 const WITCH_ATTACK_ATLAS: Texture2D = preload("res://art/witch_attack_v011.png")
 const FRAME_EDGE := 512.0
+const HERO_EDGE := 384.0
+const HERO_IDLE_PATH := "res://art/scarecrow_idle.png"
+const HERO_WALK_PATH := "res://art/scarecrow_walk.png"
+const HERO_JUMP_PATH := "res://art/scarecrow_jump.png"
+var hero_idle: Texture2D
+var hero_walk: Texture2D
+var hero_jump: Texture2D
+var hero_ready := false
 const IDLE_FRAME_TIME := 0.120
 const WALK_FRAME_TIME := 0.120
 # Durations match the user's 16-frame attack GIF: the striking frames play faster.
@@ -69,7 +77,12 @@ var enter_spawn := Vector2(640, 535)
 var exit_spawn := Vector2(640, 550)
 
 func _ready() -> void:
-    # Painted poses are pre-rendered; no per-pixel texture rebuild on iPad.
+    # Load the replacement only when all three atlases are installed.
+    if ResourceLoader.exists(HERO_IDLE_PATH) and ResourceLoader.exists(HERO_WALK_PATH) and ResourceLoader.exists(HERO_JUMP_PATH):
+        hero_idle = load(HERO_IDLE_PATH) as Texture2D
+        hero_walk = load(HERO_WALK_PATH) as Texture2D
+        hero_jump = load(HERO_JUMP_PATH) as Texture2D
+        hero_ready = hero_idle != null and hero_walk != null and hero_jump != null
     queue_redraw()
 
 func _process(delta: float) -> void:
@@ -267,9 +280,12 @@ func _draw() -> void:
     # Bold inked comic interface. Portrait is cropped from the new idle PNG atlas.
     draw_rect(Rect2(10, 13, 410, 101), Color(0.025, 0.035, 0.075, 0.84))
     draw_rect(Rect2(11, 14, 408, 2), Color("#bd9974"))
-    draw_texture_rect_region(WITCH_IDLE_ATLAS, Rect2(16, 17, 90, 91), Rect2(180, 10, 170, 180))
+    if hero_ready:
+        draw_texture_rect_region(hero_idle, Rect2(16, 17, 90, 91), Rect2(88, 75, 208, 210))
+    else:
+        draw_texture_rect_region(WITCH_IDLE_ATLAS, Rect2(16, 17, 90, 91), Rect2(180, 10, 170, 180))
     draw_rect(Rect2(105, 18, 303, 33), Color(0.035, 0.04, 0.08, 0.68))
-    draw_string(font, Vector2(119, 43), "WITCH   LVL %d" % level, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#ffe0b0"))
+    draw_string(font, Vector2(119, 43), ("%s   LVL %d" % ["SCARECROW" if hero_ready else "WITCH", level]), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#ffe0b0"))
     draw_rect(Rect2(119, 57, 278, 18), Color("#221c31"))
     draw_rect(Rect2(122, 60, float(hp) / 100.0 * 272.0, 12), Color("#ea4967"))
     draw_string(font, Vector2(351, 70), "%d HP" % hp, HORIZONTAL_ALIGNMENT_RIGHT, -1, 17, Color.WHITE)
@@ -299,6 +315,9 @@ func _draw_witch() -> void:
     # High-resolution 4x4 PNG atlases. Every animation frame is 512x512.
     # Screen translation is ONLY the game's ground position, not the GIF's background.
     draw_ground_ellipse(witch_position + Vector2(0.0, 2.0), 46.0, 12.0, Color(0.07, 0.08, 0.11, 0.42))
+    if hero_ready:
+        _draw_scarecrow_sprite()
+        return
     var atlas: Texture2D = WITCH_IDLE_ATLAS
     var frame_index := 0
     match anim_state:
@@ -333,6 +352,24 @@ func _draw_witch() -> void:
     draw_set_transform(Vector2.ZERO)
     # The gold magical light is already painted into the attack frames.
     # The old green staff-glow would obscure the chained grimoire.
+
+func _draw_scarecrow_sprite() -> void:
+    if player_hurt_timer > 0.0 and int(elapsed * 18.0) % 2 == 0:
+        return
+    var atlas: Texture2D = hero_idle
+    var index := int(anim_clock / IDLE_FRAME_TIME) % 16
+    if jump_height > 0.0 or jump_velocity > 0.0:
+        atlas = hero_jump
+        var phase := clampf((JUMP_SPEED - jump_velocity) / (2.0 * JUMP_SPEED), 0.0, 0.999)
+        index = mini(11, int(phase * 12.0))
+    elif moving:
+        atlas = hero_walk
+        index = int(anim_clock / WALK_FRAME_TIME) % 16
+    var size := Vector2(224.0, 224.0)
+    var source := Rect2(float(index % 4) * HERO_EDGE, float(int(index / 4)) * HERO_EDGE, HERO_EDGE, HERO_EDGE)
+    draw_set_transform(witch_position + Vector2(0.0, -jump_height), 0.0, Vector2(float(facing), 1.0))
+    draw_texture_rect_region(atlas, Rect2(-size.x * 0.5, -size.y + 14.0 * size.y / HERO_EDGE, size.x, size.y), source)
+    draw_set_transform(Vector2.ZERO)
 
 func draw_ground_ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:
     draw_set_transform(center, 0, Vector2(rx / ry, 1.0))
