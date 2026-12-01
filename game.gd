@@ -1,6 +1,6 @@
 extends Node2D
 
-# Witch Game v0.11 — 16-frame hand-painted PNG idle/walk/attack atlases (Godot 4 / Xogot).
+# Witch Game — original witch fallback and user-supplied scarecrow idle/walk/jump atlases (Godot 4 / Xogot).
 # The former witch.png asset is retained as a fallback art reference.
 const VIEW_W := 1280.0
 const VIEW_H := 720.0
@@ -30,8 +30,8 @@ var hero_idle: Texture2D
 var hero_walk: Texture2D
 var hero_jump: Texture2D
 var hero_ready := false
-const IDLE_FRAME_TIME := 0.120
-const WALK_FRAME_TIME := 0.120
+const IDLE_FRAME_TIME := 0.160
+const WALK_FRAME_TIME := 0.080
 # Durations match the user's 16-frame attack GIF: the striking frames play faster.
 const ATTACK_FRAME_MS := [110, 110, 110, 110, 110, 110, 110, 40, 40, 40, 40, 110, 110, 110, 110, 110]
 const CAST_ANIM_DURATION := 1.480
@@ -77,7 +77,7 @@ var enter_spawn := Vector2(640, 535)
 var exit_spawn := Vector2(640, 550)
 
 func _ready() -> void:
-    # Load the replacement only when all three atlases are installed.
+    # Load the user's ORIGINAL scarecrow GIF frames converted to 4x4 transparent PNG atlases. All three PNGs are required.
     if ResourceLoader.exists(HERO_IDLE_PATH) and ResourceLoader.exists(HERO_WALK_PATH) and ResourceLoader.exists(HERO_JUMP_PATH):
         hero_idle = load(HERO_IDLE_PATH) as Texture2D
         hero_walk = load(HERO_WALK_PATH) as Texture2D
