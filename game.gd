@@ -36,7 +36,7 @@ const WALK_FRAME_TIME := 0.080
 const ATTACK_FRAME_MS := [110, 110, 110, 110, 110, 110, 110, 40, 40, 40, 40, 110, 110, 110, 110, 110]
 const CAST_ANIM_DURATION := 1.480
 const CAST_RELEASE_TIME := 0.800
-const FOREST_ART: Texture2D = preload("res://art/forest_comic_v010.webp")
+const FARM_ART: Texture2D = preload("res://art/abandoned_farm.jpg")
 const INTERIOR_ART: Texture2D = preload("res://art/interior_v04.svg")
 
 var witch_position := Vector2(260, 550) # Ground coordinates (X, depth).
@@ -71,10 +71,10 @@ var anim_state := "idle"
 var anim_clock := 0.0
 var cast_anim_timer := 0.0
 var cast_spell_pending := false
-var door_pos := Vector2(623, 461)
+var door_pos := Vector2(426, 502)
 var exit_pos := Vector2(640, 487)
 var enter_spawn := Vector2(640, 535)
-var exit_spawn := Vector2(640, 550)
+var exit_spawn := Vector2(426, 550)
 
 func _ready() -> void:
     # Load the user's ORIGINAL scarecrow GIF frames converted to 4x4 transparent PNG atlases. All three PNGs are required.
@@ -258,7 +258,7 @@ func _draw() -> void:
     if indoors:
         _draw_interior()
     else:
-        _draw_forest()
+        draw_texture_rect(FARM_ART, Rect2(0.0, 0.0, VIEW_W, VIEW_H), false)
 
     # Draw characters in order of their ground Y (pseudo-depth sorting).
     if not indoors and slime_alive and slime_position.y <= witch_position.y:
@@ -266,10 +266,6 @@ func _draw() -> void:
     _draw_witch()
     if not indoors and slime_alive and slime_position.y > witch_position.y:
         _draw_slime()
-
-    # Plants are foreground objects: animated separately from the static art.
-    if not indoors:
-        _draw_swaying_plants()
 
     for spell in spells:
         var pos := Vector2(float(spell["x"]), float(spell["depth"]) - float(spell["altitude"]) - 87.0)
@@ -291,7 +287,7 @@ func _draw() -> void:
     draw_string(font, Vector2(351, 70), "%d HP" % hp, HORIZONTAL_ALIGNMENT_RIGHT, -1, 17, Color.WHITE)
     draw_rect(Rect2(119, 82, 278, 11), Color("#182f4a"))
     draw_rect(Rect2(121, 84, clampf(float(xp) / maxf(50.0, float(level * 50)), 0.0, 1.0) * 273.0, 7), Color("#51aee0"))
-    draw_string(font, Vector2(119, 109), "XP %d   %s" % [xp, "HOME" if indoors else "DARK FOREST"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d9e8ef"))
+    draw_string(font, Vector2(119, 109), "XP %d   %s" % [xp, "HOME" if indoors else "FARM"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d9e8ef"))
     if _near_door() and jump_height <= 0.0:
         draw_string(font, witch_position + Vector2(-80, -205), "E / USE: %s" % ("EXIT" if indoors else "ENTER"), HORIZONTAL_ALIGNMENT_LEFT, 190, 20, Color("#ffe1a2"))
     if victory_timer > 0.0 and not indoors:
@@ -413,59 +409,6 @@ func _warm_glow(pos: Vector2, radius: float, alpha: float) -> void:
     for i in range(5, 0, -1):
         var t := float(i) / 5.0
         draw_circle(pos, radius * t, Color(1.0, 0.62, 0.26, alpha * (1.0 - t) * 0.55))
-
-# Painted SVG environment textures are imported as Godot textures.
-# Gameplay, collision/depth and door interactions remain in this script.
-func _draw_forest() -> void:
-    # Clean 16:9 inked/cartoon exterior: no baked character or controls.
-    draw_texture_rect(FOREST_ART, Rect2(0.0, 0.0, VIEW_W, VIEW_H), false)
-    _draw_chimney_smoke()
-    # Thin cold air drifts over the path without hiding the warm window light.
-    for k in range(3):
-        var drift := sin(elapsed * (0.20 + float(k) * 0.07) + float(k) * 1.9) * 22.0
-        draw_rect(Rect2(drift - 30.0, 488.0 + float(k) * 58.0, VIEW_W + 60.0, 11.0), Color(0.52, 0.68, 0.73, 0.012))
-
-func _draw_chimney_smoke() -> void:
-    # Screen-space chimney on the right-hand roof. Each puff travels up and drifts.
-    # Drawn behind actors/HUD so the background itself stays clean.
-    for i in range(11):
-        var phase := fposmod(elapsed * 0.20 + float(i) / 11.0, 1.0)
-        var px := 866.0 + phase * 34.0 + sin(phase * 8.0 + elapsed * 0.9 + float(i)) * 9.0
-        var py := 91.0 - phase * 159.0
-        var radius := 8.0 + phase * 24.0
-        var fade := sin(phase * PI) * 0.21
-        draw_circle(Vector2(px, py), radius * 1.35, Color(0.27, 0.35, 0.48, fade * 0.42))
-        draw_circle(Vector2(px - 3.0, py - 2.0), radius, Color(0.72, 0.77, 0.85, fade))
-        draw_circle(Vector2(px - 6.0, py - 5.0), radius * 0.43, Color(0.87, 0.89, 0.94, fade * 0.43))
-
-func _draw_swaying_plants() -> void:
-    # Foreground leaves are drawn after the witch, reinforcing arena depth.
-    # Clumps stay at the bottom corners so they never obscure the doorway.
-    for side in range(2):
-        var base_x := 40.0 if side == 0 else 1240.0
-        var direction := 1.0 if side == 0 else -1.0
-        for clump in range(4):
-            var foot := Vector2(base_x + direction * float(clump) * 56.0, 726.0 + float(clump % 2) * 13.0)
-            for blade in range(5):
-                var phase := elapsed * (1.15 + float(blade) * 0.12) + float(clump) * 0.9 + float(blade) * 1.3
-                var bend := sin(phase) * (5.0 + float(blade) * 1.4)
-                var height := 36.0 + float((clump + blade) % 3) * 15.0
-                var direction_x := (float(blade) - 2.0) * 10.0 + bend
-                var tip := foot + Vector2(direction_x, -height)
-                var left := foot + Vector2(-7.0, 0.0)
-                var right := foot + Vector2(7.0, 0.0)
-                var color := Color("#27434d") if blade % 2 == 0 else Color("#526657")
-                draw_colored_polygon(PackedVector2Array([left, tip, right]), color)
-                draw_line(foot, tip, Color(0.63, 0.65, 0.43, 0.24), 1.0)
-            for leaf in range(3):
-                var sway := sin(elapsed * 1.05 + float(leaf) * 0.7 + float(clump)) * 6.0
-                var dx := direction * float(leaf * 10 + 4)
-                var tip := foot + Vector2(dx + sway - 12.0, -26.0 - float(leaf) * 10.0)
-                draw_colored_polygon(PackedVector2Array([
-                    foot + Vector2(dx - 10.0, -12.0),
-                    tip,
-                    foot + Vector2(dx + 13.0, -8.0)
-                ]), Color("#683144") if leaf % 2 == 0 else Color("#873950"))
 
 func _draw_interior() -> void:
     draw_texture_rect(INTERIOR_ART, Rect2(0.0, 0.0, VIEW_W, VIEW_H), false)
