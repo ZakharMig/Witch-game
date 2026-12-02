@@ -1,6 +1,32 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game.gd" id="1_game"]
 
+[ext_resource type="AudioStream" path="res://audio/reflection.mp3" id="music"]
+[ext_resource type="AudioStream" path="res://audio/night_insects.mp3" id="insects"]
+[ext_resource type="AudioStream" path="res://audio/owl.mp3" id="owl"]
+
 [node name="WitchGame" type="Node2D"]
 script = ExtResource("1_game")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -4.0
+autoplay = true
+
+[node name="Insects" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("insects")
+volume_db = 1.0
+autoplay = true
+
+[node name="Owl" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("owl")
+volume_db = -8.0
+
+[node name="OwlTimer" type="Timer" parent="."]
+wait_time = 9.0
+one_shot = true
+autostart = true
+
+[connection signal="timeout" from="OwlTimer" to="Owl" method="play"]
+[connection signal="finished" from="Owl" to="." method="_schedule_owl"]

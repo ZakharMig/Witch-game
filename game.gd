@@ -51,7 +51,7 @@ var level := 1
 
 var slime_position := Vector2(930, 548)
 var slime_hp := 3
-var slime_alive := true
+var slime_alive := false
 var slime_attack_timer := 0.65
 var slime_hit_timer := 0.0
 var player_hurt_timer := 0.0
@@ -84,6 +84,15 @@ func _ready() -> void:
         hero_jump = load(HERO_JUMP_PATH) as Texture2D
         hero_ready = hero_idle != null and hero_walk != null and hero_jump != null
     queue_redraw()
+
+func _pause_farm_audio(paused: bool) -> void:
+    $Music.stream_paused = paused
+    $Insects.stream_paused = paused
+    $Owl.stream_paused = paused
+    $OwlTimer.paused = paused
+
+func _schedule_owl() -> void:
+    $OwlTimer.start(randf_range(22.0, 42.0))
 
 func _process(delta: float) -> void:
     elapsed += delta
@@ -125,6 +134,7 @@ func _process(delta: float) -> void:
             _restart_encounter()
         elif _near_door():
             indoors = not indoors
+            _pause_farm_audio(indoors)
             witch_position = enter_spawn if indoors else exit_spawn
             spells.clear()
             if indoors:
@@ -203,7 +213,7 @@ func _restart_encounter() -> void:
     jump_velocity = 0.0
     slime_position = Vector2(960.0, 548.0)
     slime_hp = 3
-    slime_alive = true
+    slime_alive = false
     slime_attack_timer = 0.9
     player_hurt_timer = 0.0
     cast_anim_timer = 0.0
