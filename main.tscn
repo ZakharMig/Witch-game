@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game.gd" id="1_game"]
 
@@ -6,8 +6,24 @@
 [ext_resource type="AudioStream" path="res://audio/night_insects.mp3" id="insects"]
 [ext_resource type="AudioStream" path="res://audio/owl.mp3" id="owl"]
 
+[ext_resource type="Texture2D" path="res://art/farm_panorama.jpg" id="farm"]
+[ext_resource type="Shader" path="res://art/farm_sky.gdshader" id="sky"]
+
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("sky")
+
 [node name="WitchGame" type="Node2D"]
 script = ExtResource("1_game")
+
+[node name="Farm" type="Sprite2D" parent="."]
+z_index = -1
+material = SubResource("sky_material")
+texture = ExtResource("farm")
+centered = false
+scale = Vector2(2, 2)
+
+[node name="Camera" type="Camera2D" parent="."]
+anchor_mode = 0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")

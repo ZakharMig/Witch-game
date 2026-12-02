@@ -36,10 +36,13 @@ const WALK_FRAME_TIME := 0.080
 const ATTACK_FRAME_MS := [110, 110, 110, 110, 110, 110, 110, 40, 40, 40, 40, 110, 110, 110, 110, 110]
 const CAST_ANIM_DURATION := 1.480
 const CAST_RELEASE_TIME := 0.800
-const FARM_ART: Texture2D = preload("res://art/abandoned_farm.jpg")
+const FARM_SIZE := Vector2(3072, 1728)
+const FARM_DOOR := Vector2(850, 594)
+const FARM_START := Vector2(750, 668)
+const LANTERN := Vector2(1512, 436)
 const INTERIOR_ART: Texture2D = preload("res://art/interior_v04.svg")
 
-var witch_position := Vector2(260, 550) # Ground coordinates (X, depth).
+var witch_position := FARM_START # Ground coordinates (X, depth).
 var jump_height := 0.0
 var jump_velocity := 0.0
 var facing := 1
@@ -71,10 +74,10 @@ var anim_state := "idle"
 var anim_clock := 0.0
 var cast_anim_timer := 0.0
 var cast_spell_pending := false
-var door_pos := Vector2(426, 502)
+var door_pos := FARM_DOOR
 var exit_pos := Vector2(640, 487)
 var enter_spawn := Vector2(640, 535)
-var exit_spawn := Vector2(426, 550)
+var exit_spawn := FARM_DOOR + Vector2(0, 60)
 
 func _ready() -> void:
     # Load the user's ORIGINAL scarecrow GIF frames converted to 4x4 transparent PNG atlases. All three PNGs are required.
@@ -83,6 +86,7 @@ func _ready() -> void:
         hero_walk = load(HERO_WALK_PATH) as Texture2D
         hero_jump = load(HERO_JUMP_PATH) as Texture2D
         hero_ready = hero_idle != null and hero_walk != null and hero_jump != null
+    _update_farm_view()
     queue_redraw()
 
 func _pause_farm_audio(paused: bool) -> void:
@@ -112,8 +116,10 @@ func _process(delta: float) -> void:
     if moving:
         motion = motion.normalized()
         witch_position += motion * MOVE_SPEED * delta
-        witch_position.x = clampf(witch_position.x, MIN_X, MAX_X)
-        witch_position.y = clampf(witch_position.y, MIN_Y, MAX_Y)
+        var right_edge := MAX_X if indoors else FARM_SIZE.x - MIN_X
+        var far_edge := MIN_Y if indoors else FARM_DOOR.y
+        var near_edge := MAX_Y if indoors else FARM_SIZE.y - 55.0
+        witch_position = witch_position.clamp(Vector2(MIN_X, far_edge), Vector2(right_edge, near_edge))
         if motion.x != 0.0:
             facing = 1 if motion.x > 0.0 else -1
 
@@ -174,7 +180,7 @@ func _process(delta: float) -> void:
                     xp -= level * 50
                     level += 1
             continue
-        if float(spell["x"]) < -30.0 or float(spell["x"]) > VIEW_W + 30.0:
+        if float(spell["x"]) < -30.0 or float(spell["x"]) > (VIEW_W if indoors else FARM_SIZE.x) + 30.0:
             spells.remove_at(i)
 
     var next_state := "cast" if cast_anim_timer > 0.0 else ("jump" if jump_height > 0.0 or jump_velocity > 0.0 else ("walk" if moving else "idle"))
@@ -183,6 +189,7 @@ func _process(delta: float) -> void:
         anim_clock = 0.0
     else:
         anim_clock += delta
+    _update_farm_view()
     queue_redraw()
 
 func _update_slime(delta: float) -> void:
@@ -208,7 +215,7 @@ func _restart_encounter() -> void:
     hp = 100
     player_defeated = false
     indoors = false
-    witch_position = Vector2(335.0, 550.0)
+    witch_position = FARM_START
     jump_height = 0.0
     jump_velocity = 0.0
     slime_position = Vector2(960.0, 548.0)
@@ -263,12 +270,33 @@ func _control_at(point: Vector2) -> String:
         return "cast"
     return ""
 
+func _update_farm_view() -> void:
+    $Farm.visible = not indoors
+    if indoors:
+        $Camera.position = Vector2.ZERO
+        return
+    var frame_size := get_viewport_rect().size
+    var anchor := frame_size * Vector2(0.5, 0.78)
+    $Camera.position = (witch_position - anchor).clamp(Vector2.ZERO, (FARM_SIZE - frame_size).max(Vector2.ZERO))
+    $Farm.material.set_shader_parameter("wind_seconds", elapsed)
+
+func _draw_fireflies() -> void:
+    for i in range(9):
+        var seed_angle := i * 2.39996
+        var phase := elapsed * (0.43 + 0.047 * i) + seed_angle
+        var offset := Vector2(cos(phase) * (28.0 + 7.0 * i), sin(phase * 1.37) * (15.0 + 3.2 * i))
+        offset += Vector2(sin(phase * 2.1) * 11.0, 22.0 + cos(phase * 0.7) * 17.0)
+        var point := LANTERN + offset
+        var intensity := smoothstep(-0.7, 0.85, sin(elapsed * (1.1 + 0.08 * i) + seed_angle))
+        draw_circle(point, 5.5, Color(0.96, 0.86, 0.36, intensity * 0.14))
+        draw_circle(point, 1.8, Color(1.0, 0.95, 0.56, intensity))
+
 func _draw() -> void:
     var font := ThemeDB.fallback_font
     if indoors:
         _draw_interior()
     else:
-        draw_texture_rect(FARM_ART, Rect2(0.0, 0.0, VIEW_W, VIEW_H), false)
+        _draw_fireflies()
 
     # Draw characters in order of their ground Y (pseudo-depth sorting).
     if not indoors and slime_alive and slime_position.y <= witch_position.y:
@@ -282,6 +310,10 @@ func _draw() -> void:
         draw_circle(pos, 25, Color(0.23, 0.98, 0.53, 0.27))
         draw_circle(pos, 15, Color("#84f994"))
         draw_circle(pos + Vector2(-5, -5), 6, Color("#eeffd0"))
+
+    if _near_door() and jump_height <= 0.0:
+        draw_string(font, witch_position + Vector2(-80, -205), "E / USE: %s" % ("EXIT" if indoors else "ENTER"), HORIZONTAL_ALIGNMENT_LEFT, 190, 20, Color("#ffe1a2"))
+    draw_set_transform($Camera.position)
 
     # Bold inked comic interface. Portrait is cropped from the new idle PNG atlas.
     draw_rect(Rect2(10, 13, 410, 101), Color(0.025, 0.035, 0.075, 0.84))
@@ -298,8 +330,6 @@ func _draw() -> void:
     draw_rect(Rect2(119, 82, 278, 11), Color("#182f4a"))
     draw_rect(Rect2(121, 84, clampf(float(xp) / maxf(50.0, float(level * 50)), 0.0, 1.0) * 273.0, 7), Color("#51aee0"))
     draw_string(font, Vector2(119, 109), "XP %d   %s" % [xp, "HOME" if indoors else "FARM"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d9e8ef"))
-    if _near_door() and jump_height <= 0.0:
-        draw_string(font, witch_position + Vector2(-80, -205), "E / USE: %s" % ("EXIT" if indoors else "ENTER"), HORIZONTAL_ALIGNMENT_LEFT, 190, 20, Color("#ffe1a2"))
     if victory_timer > 0.0 and not indoors:
         draw_string(font, Vector2(465, 230), "VICTORY! +25 XP", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("#ffe2a1"))
     if player_defeated:
