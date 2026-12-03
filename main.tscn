@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game.gd" id="1_game"]
 
@@ -6,8 +6,7 @@
 [ext_resource type="AudioStream" path="res://audio/night_insects.mp3" id="insects"]
 [ext_resource type="AudioStream" path="res://audio/owl.mp3" id="owl"]
 
-[ext_resource type="Texture2D" path="res://art/farm_6k.jpg" id="farm"]
-[ext_resource type="Texture2D" path="res://art/farm_original_house.webp" id="house"]
+[ext_resource type="Texture2D" path="res://art/farm_gate.webp" id="farm"]
 [ext_resource type="Shader" path="res://art/farm_sky.gdshader" id="sky"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
@@ -21,12 +20,7 @@ z_index = -1
 material = SubResource("sky_material")
 texture = ExtResource("farm")
 centered = false
-scale = Vector2(0.5, 0.5)
-
-[node name="OriginalHouse" type="Sprite2D" parent="Farm"]
-position = Vector2(1040, 461)
-texture = ExtResource("house")
-centered = false
+scale = Vector2(2, 2)
 
 [node name="Camera" type="Camera2D" parent="."]
 anchor_mode = 0

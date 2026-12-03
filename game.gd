@@ -36,10 +36,10 @@ const WALK_FRAME_TIME := 0.080
 const ATTACK_FRAME_MS := [110, 110, 110, 110, 110, 110, 110, 40, 40, 40, 40, 110, 110, 110, 110, 110]
 const CAST_ANIM_DURATION := 1.480
 const CAST_RELEASE_TIME := 0.800
-const FARM_SIZE := Vector2(3072, 1728)
-const FARM_DOOR := Vector2(850, 594)
-const FARM_START := Vector2(750, 668)
-const LANTERN := Vector2(1512, 436)
+const FARM_SIZE := Vector2(3072, 1730)
+const FARM_DOOR := Vector2(700, 660)
+const FARM_START := Vector2(650, 734)
+const LANTERN := Vector2(1344, 522)
 const INTERIOR_ART: Texture2D = preload("res://art/interior_v04.svg")
 
 var witch_position := FARM_START # Ground coordinates (X, depth).
@@ -101,13 +101,13 @@ func _schedule_owl() -> void:
 func _process(delta: float) -> void:
     elapsed += delta
     var motion := Vector2.ZERO
-    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or _has_control("left"):
+    if Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or _has_control("left"):
         motion.x -= 1.0
-    if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or _has_control("right"):
+    if Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or _has_control("right"):
         motion.x += 1.0
-    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or _has_control("up"):
+    if Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or _has_control("up"):
         motion.y -= 1.0
-    if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or _has_control("down"):
+    if Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or _has_control("down"):
         motion.y += 1.0
 
     if player_defeated:
@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
         if motion.x != 0.0:
             facing = 1 if motion.x > 0.0 else -1
 
-    var jumping := Input.is_key_pressed(KEY_SPACE) or _has_control("jump")
+    var jumping := Input.is_physical_key_pressed(KEY_G) or Input.is_key_pressed(KEY_SPACE) or _has_control("jump")
     if jump_height <= 0.0 and jumping and not jump_was_down and not player_defeated:
         jump_velocity = JUMP_SPEED
     jump_was_down = jumping
@@ -277,7 +277,7 @@ func _update_farm_view() -> void:
         return
     var frame_size := get_viewport_rect().size
     var anchor := frame_size * Vector2(0.5, 0.78)
-    $Camera.position = (witch_position - anchor).clamp(Vector2.ZERO, (FARM_SIZE - frame_size).max(Vector2.ZERO))
+    $Camera.position = (witch_position - anchor).clamp(Vector2.ZERO, Vector2(maxf(FARM_SIZE.x - frame_size.x, 0.0), maxf(FARM_SIZE.y - frame_size.y, 0.0)))
     $Farm.material.set_shader_parameter("wind_seconds", elapsed)
 
 func _draw_fireflies() -> void:
@@ -337,7 +337,7 @@ func _draw() -> void:
         draw_string(font, Vector2(465, 335), "YOU WERE DEFEATED", HORIZONTAL_ALIGNMENT_LEFT, 400, 32, Color("#ffc8ca"))
         draw_string(font, Vector2(480, 386), "PRESS USE TO TRY AGAIN", HORIZONTAL_ALIGNMENT_LEFT, 360, 21, Color.WHITE)
     draw_rect(Rect2(530, 19, 735, 32), Color(0.025, 0.032, 0.079, 0.65))
-    draw_string(font, Vector2(548, 41), "WASD: MOVE      SPACE: JUMP      J: CAST      E: USE", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffe5bf"))
+    draw_string(font, Vector2(548, 41), "WASD: MOVE      G: JUMP      J: CAST      E: USE", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffe5bf"))
 
     _draw_button(Vector2(160, 510), "UP", "up", 50)
     _draw_button(Vector2(160, 656), "DOWN", "down", 50)
