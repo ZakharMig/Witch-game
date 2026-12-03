@@ -37,9 +37,9 @@ const ATTACK_FRAME_MS := [110, 110, 110, 110, 110, 110, 110, 40, 40, 40, 40, 110
 const CAST_ANIM_DURATION := 1.480
 const CAST_RELEASE_TIME := 0.800
 const FARM_SIZE := Vector2(3072, 1728)
-const FARM_DOOR := Vector2(850, 594)
-const FARM_START := Vector2(750, 668)
-const LANTERN := Vector2(1512, 436)
+const FARM_DOOR := Vector2(836, 650)
+const FARM_START := Vector2(750, 724)
+const LANTERN := Vector2(1522, 484)
 const INTERIOR_ART: Texture2D = preload("res://art/interior_v04.svg")
 
 var witch_position := FARM_START # Ground coordinates (X, depth).

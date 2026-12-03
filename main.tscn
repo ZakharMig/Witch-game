@@ -6,7 +6,7 @@
 [ext_resource type="AudioStream" path="res://audio/night_insects.mp3" id="insects"]
 [ext_resource type="AudioStream" path="res://audio/owl.mp3" id="owl"]
 
-[ext_resource type="Texture2D" path="res://art/farm_panorama.jpg" id="farm"]
+[ext_resource type="Texture2D" path="res://art/farm_panorama.webp" id="farm"]
 [ext_resource type="Shader" path="res://art/farm_sky.gdshader" id="sky"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
