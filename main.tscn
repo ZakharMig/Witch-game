@@ -6,7 +6,7 @@
 [ext_resource type="AudioStream" path="res://audio/night_insects.mp3" id="insects"]
 [ext_resource type="AudioStream" path="res://audio/owl.mp3" id="owl"]
 
-[ext_resource type="Texture2D" path="res://art/farm_panorama_hd.jpg" id="farm"]
+[ext_resource type="Texture2D" path="res://art/farm_6k.jpg" id="farm"]
 [ext_resource type="Shader" path="res://art/farm_sky.gdshader" id="sky"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
@@ -20,6 +20,7 @@ z_index = -1
 material = SubResource("sky_material")
 texture = ExtResource("farm")
 centered = false
+scale = Vector2(0.5, 0.5)
 
 [node name="Camera" type="Camera2D" parent="."]
 anchor_mode = 0
